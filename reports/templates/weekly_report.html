@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>이니스프리 주간 브랜드 감성 리포트 – {{ week_label }}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Noto Sans KR', sans-serif; background: #f5f5f0; color: #333; }
+    .page { max-width: 900px; margin: 0 auto; background: #fff; padding: 40px 48px; }
+
+    /* Header */
+    .header { display: flex; align-items: center; border-bottom: 3px solid #4a7c59; padding-bottom: 20px; margin-bottom: 32px; }
+    .logo { width: 60px; height: 60px; background: #4a7c59; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 14px; }
+    .header-text { margin-left: 16px; }
+    .header-text h1 { font-size: 22px; font-weight: 700; color: #4a7c59; }
+    .header-text p { font-size: 13px; color: #888; margin-top: 4px; }
+
+    /* KPI cards */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
+    .kpi-card { background: #f9f9f7; border-radius: 10px; padding: 20px 16px; text-align: center; border-top: 4px solid #4a7c59; }
+    .kpi-card.negative { border-top-color: #c0392b; }
+    .kpi-card.neutral { border-top-color: #7f8c8d; }
+    .kpi-card.positive { border-top-color: #27ae60; }
+    .kpi-value { font-size: 28px; font-weight: 700; }
+    .kpi-label { font-size: 12px; color: #888; margin-top: 4px; }
+
+    /* Section */
+    .section { margin-bottom: 36px; }
+    .section-title { font-size: 16px; font-weight: 700; color: #4a7c59; border-left: 4px solid #4a7c59; padding-left: 10px; margin-bottom: 16px; }
+
+    /* Platform breakdown table */
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { background: #4a7c59; color: #fff; padding: 10px 14px; text-align: left; }
+    td { padding: 10px 14px; border-bottom: 1px solid #eee; }
+    tr:nth-child(even) td { background: #f9f9f7; }
+
+    /* Score bar */
+    .score-bar-wrap { background: #eee; border-radius: 4px; height: 8px; width: 100%; }
+    .score-bar { height: 8px; border-radius: 4px; background: #27ae60; }
+    .score-bar.neg { background: #c0392b; }
+
+    /* Top mentions */
+    .mention-card { border: 1px solid #e0e0e0; border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; }
+    .mention-meta { font-size: 12px; color: #999; margin-bottom: 6px; }
+    .mention-content { font-size: 14px; line-height: 1.6; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+    .badge.positive { background: #d5f5e3; color: #1e8449; }
+    .badge.negative { background: #fadbd8; color: #922b21; }
+    .badge.neutral { background: #e8e8e8; color: #555; }
+
+    /* Keyword cloud */
+    .keywords { display: flex; flex-wrap: wrap; gap: 8px; }
+    .keyword { background: #eaf4ec; color: #2e7d52; border-radius: 20px; padding: 6px 14px; font-size: 13px; }
+
+    /* Trend chart (ASCII-style placeholder) */
+    .trend-note { font-size: 13px; color: #888; font-style: italic; }
+
+    /* Footer */
+    .footer { border-top: 1px solid #e0e0e0; padding-top: 16px; font-size: 12px; color: #bbb; text-align: center; }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">INNIS</div>
+    <div class="header-text">
+      <h1>이니스프리 주간 브랜드 감성 리포트</h1>
+      <p>분석 기간: {{ date_from }} ~ {{ date_to }} &nbsp;|&nbsp; 생성: {{ generated_at }}</p>
+    </div>
+  </div>
+
+  <!-- KPI -->
+  <div class="section">
+    <div class="section-title">핵심 지표</div>
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-value">{{ stats.total_mentions }}</div>
+        <div class="kpi-label">총 언급 수</div>
+      </div>
+      <div class="kpi-card positive">
+        <div class="kpi-value" style="color:#27ae60">{{ stats.positive_count }}</div>
+        <div class="kpi-label">긍정 ({{ stats.positive_pct }}%)</div>
+      </div>
+      <div class="kpi-card negative">
+        <div class="kpi-value" style="color:#c0392b">{{ stats.negative_count }}</div>
+        <div class="kpi-label">부정 ({{ stats.negative_pct }}%)</div>
+      </div>
+      <div class="kpi-card neutral">
+        <div class="kpi-value" style="color:#7f8c8d">{{ stats.neutral_count }}</div>
+        <div class="kpi-label">중립 ({{ stats.neutral_pct }}%)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Platform breakdown -->
+  <div class="section">
+    <div class="section-title">플랫폼별 분석</div>
+    <table>
+      <thead>
+        <tr>
+          <th>플랫폼</th>
+          <th>언급 수</th>
+          <th>평균 감성 점수</th>
+          <th>긍정률</th>
+          <th>시각화</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in platform_stats %}
+        <tr>
+          <td>{{ row.platform }}</td>
+          <td>{{ row.count }}</td>
+          <td>{{ "%.2f"|format(row.avg_score) }}</td>
+          <td>{{ row.positive_pct }}%</td>
+          <td>
+            <div class="score-bar-wrap">
+              <div class="score-bar {% if row.avg_score < 0 %}neg{% endif %}"
+                   style="width:{{ [row.positive_pct, 100]|min }}%"></div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Top keywords -->
+  <div class="section">
+    <div class="section-title">주요 키워드</div>
+    <div class="keywords">
+      {% for kw in top_keywords %}
+      <span class="keyword">{{ kw }}</span>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Notable Positive -->
+  <div class="section">
+    <div class="section-title">대표 긍정 언급 TOP 3</div>
+    {% for m in top_positive %}
+    <div class="mention-card">
+      <div class="mention-meta">
+        <span class="badge positive">긍정 {{ "%.2f"|format(m.score) }}</span>
+        &nbsp;{{ m.platform }} &nbsp;|&nbsp; @{{ m.author }} &nbsp;|&nbsp; {{ m.collected_at }}
+      </div>
+      <div class="mention-content">{{ m.content[:300] }}{% if m.content|length > 300 %}…{% endif %}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Notable Negative -->
+  <div class="section">
+    <div class="section-title">대표 부정 언급 TOP 3</div>
+    {% for m in top_negative %}
+    <div class="mention-card">
+      <div class="mention-meta">
+        <span class="badge negative">부정 {{ "%.2f"|format(m.score) }}</span>
+        &nbsp;{{ m.platform }} &nbsp;|&nbsp; @{{ m.author }} &nbsp;|&nbsp; {{ m.collected_at }}
+      </div>
+      <div class="mention-content">{{ m.content[:300] }}{% if m.content|length > 300 %}…{% endif %}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- AI Summary -->
+  <div class="section">
+    <div class="section-title">AI 종합 분석</div>
+    <p style="font-size:14px; line-height:1.8; color:#444;">{{ ai_summary }}</p>
+  </div>
+
+  <div class="footer">
+    이 보고서는 이니스프리 브랜드 이미지 모니터링 시스템에 의해 자동 생성되었습니다.
+  </div>
+</div>
+</body>
+</html>
