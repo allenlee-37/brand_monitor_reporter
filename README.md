@@ -27,6 +27,7 @@
 | 스케줄링 | APScheduler |
 | 보고서 | Jinja2 + WeasyPrint (PDF), Slack Webhook |
 | 환경변수 | python-dotenv |
+| 컨테이너 | Docker (multi-stage build) |
 
 ---
 
@@ -219,6 +220,64 @@ Jinja2로 HTML 렌더링 → WeasyPrint로 PDF 변환 → Slack Block Kit으로 
 
 ```bash
 tail -f logs/monitor.log
+```
+
+---
+
+## Docker 실행
+
+### 이미지 빌드
+
+```bash
+docker build -t innisfree-monitor .
+```
+
+빌드는 **multi-stage**로 구성됩니다.
+
+| 단계 | 역할 |
+| --- | --- |
+| `builder` | 의존성 컴파일 (gcc, libffi 등) |
+| `runtime` | 실행 전용 슬림 이미지 (비루트 사용자) |
+
+### 스케줄러 데몬 실행
+
+```bash
+docker run -d \
+  --name innisfree-monitor \
+  --env-file .env \
+  -v $(pwd)/logs:/app/logs \
+  -v $(pwd)/reports_output:/app/reports_output \
+  innisfree-monitor
+```
+
+- `logs/`, `reports_output/` 는 볼륨 마운트로 호스트에 영구 저장됩니다.
+- `.env` 파일은 이미지에 포함되지 않으며 런타임에만 주입됩니다.
+
+### 단건 실행 (테스트)
+
+```bash
+# 수집만
+docker run --rm --env-file .env innisfree-monitor --run collect
+
+# 감성 분석만
+docker run --rm --env-file .env innisfree-monitor --run analyze
+
+# 보고서 생성 + Slack 발송
+docker run --rm --env-file .env \
+  -v $(pwd)/reports_output:/app/reports_output \
+  innisfree-monitor --run report
+```
+
+### 로그 확인
+
+```bash
+docker logs -f innisfree-monitor
+```
+
+### 컨테이너 중지
+
+```bash
+docker stop innisfree-monitor && docker rm innisfree-monitor
 ```
 
 ---
